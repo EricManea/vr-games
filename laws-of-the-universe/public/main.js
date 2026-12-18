@@ -868,20 +868,31 @@ const nameInput = document.getElementById('name');
 const statusEl = document.getElementById('status');
 nameInput.value = localStorage.getItem('lotu-name') || randomName();
 
+let starting = false;
 async function start(asDesktop) {
   const name = (nameInput.value || randomName()).trim().slice(0, 18);
   try { localStorage.setItem('lotu-name', name); } catch { /* storage may be blocked */ }
-  if (net) return;
+  if (net || starting) return;
+  starting = true;
+  try {
+    const r = await fetch('/api/config', { cache: 'no-store' });
+    if (r.ok) {
+      const c = await r.json();
+      if (c.SUPABASE_URL && c.SUPABASE_ANON_KEY) Object.assign(CONFIG, c);
+    }
+  } catch { /* no server: offline test */ }
   const online = CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && !CONFIG.SUPABASE_URL.includes('YOUR');
   net = online ? new OnlineNet(name, CONFIG) : new LocalNet(name, 4);
   net.onMessage(handleMessage);
   net.onPlayers(() => { for (const id of [...remotes.keys()]) if (!net.players.has(id)) removeAvatar(id); });
   statusEl.textContent = online ? 'Connecting to the universe…' : 'Offline test mode with bots (add Supabase keys in config.js to play online).';
-  try { await net.connect(); } catch (e) { statusEl.textContent = e.message; net = null; return; }
+  try { await net.connect(); } catch (e) { statusEl.textContent = e.message; net = null; starting = false; return; }
+  starting = false;
   if (net.online && net.players.size > MAX_PLAYERS) {
     statusEl.textContent = `The universe is full (${MAX_PLAYERS} players). Try again in a few minutes.`;
     net.ch?.unsubscribe();
     net = null;
+    starting = false;
     renderer.xr.getSession()?.end();
     return;
   }
