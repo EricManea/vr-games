@@ -180,13 +180,22 @@ function startLevel(level) {
 
 function onScan(sensorLabel) {
   const t = performance.now() / 1000;
-  if (G.phase === 'ready' || G.phase === 'hit') {
+  if (G.phase === 'ready') {
     if (sensorLabel !== 'A') return say('Start the run at sensor A');
     if (!G.levelStart) G.levelStart = t;
     G.phase = 'leg'; G.leg = 0; G.legStart = t;
     buildLeg();
     beep(660, 0.12);
     return say(`Run ${G.run}/${runsFor(G.level)}: go to sensor B`);
+  }
+  if (G.phase === 'hit') {
+    // you go back to the last sensor you scanned and continue from there, same lasers
+    const from = G.leg === 0 ? 'A' : 'B';
+    if (sensorLabel !== from) return say(`Go back to sensor ${from}, the last one you scanned`);
+    G.phase = 'leg'; G.legStart = t;
+    buildLeg();
+    beep(660, 0.12);
+    return say(`Try again: go to sensor ${G.leg === 0 ? 'B' : 'A'}`);
   }
   if (G.phase === 'leg' && G.leg === 0 && sensorLabel === 'B') {
     G.leg = 1; G.legStart = t;
@@ -208,7 +217,7 @@ function onHit(part) {
   G.hits += 1;
   hideLasers();
   buzz();
-  say(`Your ${part} touched a laser! Back to sensor A — run ${G.run} restarts.`, 4);
+  say(`Your ${part} touched a laser! Go back to sensor ${G.leg === 0 ? 'A' : 'B'} and scan again.`, 4);
 }
 
 let lastResult = null;
@@ -438,9 +447,10 @@ function drawSensorPanels() {
       c.fillStyle = '#c8c8da'; c.font = '30px system-ui, sans-serif';
       c.fillText(`${player} · ${fmt(lt)} · hits ${G.hits}`, 26, 160);
       let target = '';
-      if (G.phase === 'ready' || G.phase === 'hit') target = 'Scan your hand on A to start';
+      if (G.phase === 'ready') target = 'Scan your hand on A to start';
+      if (G.phase === 'hit') target = `Back to ${G.leg === 0 ? 'A' : 'B'} and scan`;
       if (G.phase === 'leg') target = G.leg === 0 ? 'Go to B and scan' : 'Back to A and scan';
-      c.fillStyle = (G.phase === 'leg' && ((G.leg === 0 && label === 'B') || (G.leg === 1 && label === 'A'))) || ((G.phase === 'ready' || G.phase === 'hit') && label === 'A') ? '#00ff9c' : '#8888a0';
+      c.fillStyle = (G.phase === 'leg' && ((G.leg === 0 && label === 'B') || (G.leg === 1 && label === 'A'))) || (G.phase === 'ready' && label === 'A') || (G.phase === 'hit' && label === (G.leg === 0 ? 'A' : 'B')) ? '#00ff9c' : '#8888a0';
       c.font = '600 32px system-ui, sans-serif';
       c.fillText(target, 26, 210);
       if (performance.now() < G.msgUntil) {
