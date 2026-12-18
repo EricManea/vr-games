@@ -1,0 +1,8 @@
+{
+  "name": "laser-maze",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free mixed reality laser course for Meta Quest 3 (WebXR)",
+  "scripts": { "test": "node tests/run.js" }
+}

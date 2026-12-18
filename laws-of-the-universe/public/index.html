@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laws of the Universe</title>
+  <meta name="description" content="A free VR game: every minute one player writes a law of the universe that nobody can break. Press the red button to leave. The last one wins.">
+  <meta name="theme-color" content="#05030f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #05030f; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+    canvas { display: block; }
+    #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #1c1450 0%, #05030f 70%); z-index: 5; }
+    .card { width: min(520px, 90vw); text-align: center; }
+    h1 { font-size: 44px; letter-spacing: 2px; margin: 0 0 8px; }
+    p { color: #c9c0ff; line-height: 1.45; margin: 0 0 22px; }
+    label { display: block; color: #9a93c9; font-size: 14px; margin-bottom: 6px; }
+    input { width: 100%; box-sizing: border-box; padding: 14px; font-size: 20px; border-radius: 12px; border: 2px solid #4b3f9a; background: #120d2e; color: #fff; text-align: center; margin-bottom: 18px; }
+    .btns { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+    #vrslot { position: relative; height: 56px; }
+    #vrslot #vrbutton { position: absolute !important; inset: 0 !important; left: 0 !important; bottom: auto !important; width: 100% !important; height: 56px !important; font-size: 20px !important; font-weight: 700 !important; border-radius: 12px !important; background: #ff1d3d !important; border: none !important; opacity: 1 !important; }
+    button#desktop { height: 48px; font-size: 16px; border-radius: 12px; border: 2px solid #4b3f9a; background: transparent; color: #c9c0ff; cursor: pointer; }
+    #status { margin-top: 16px; font-size: 14px; color: #9a93c9; min-height: 20px; }
+    small { color: #6f6a94; display: block; margin-top: 18px; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="menu">
+    <div class="card">
+      <h1>LAWS OF THE UNIVERSE</h1>
+      <p>Every minute, one random player writes a law of the universe.<br>Nobody can break it. Press the red button when you can't take it anymore.<br>The last one in the universe wins.</p>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="18" autocomplete="off">
+      <div class="btns">
+        <div id="vrslot"></div>
+        <button id="desktop">Play on desktop (test mode)</button>
+      </div>
+      <div id="status"></div>
+      <small>Works on Meta Quest 3 and any WebXR headset · hands or controllers · free</small>
+    </div>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

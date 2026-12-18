@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laser Maze</title>
+  <meta name="description" content="A free mixed reality laser course: place two sensors in your room and cross the lasers without touching them with any part of your body.">
+  <meta name="theme-color" content="#0a0a12">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0a12; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+    canvas { display: block; }
+    #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
+      background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(255,32,48,0.10) 46px 48px), radial-gradient(ellipse at center, #1d0a12 0%, #0a0a12 70%); }
+    .card { width: min(520px, 90vw); text-align: center; }
+    h1 { font-size: 52px; letter-spacing: 4px; margin: 0 0 8px; color: #ff3048; text-shadow: 0 0 18px rgba(255,32,48,0.7); }
+    p { color: #d4c9cc; line-height: 1.45; margin: 0 0 22px; }
+    label { display: block; color: #9a8f93; font-size: 14px; margin: 0 0 6px; text-align: left; }
+    input, select { width: 100%; box-sizing: border-box; padding: 13px; font-size: 18px; border-radius: 12px; border: 2px solid #4a2a33; background: #160b10; color: #fff; margin-bottom: 14px; }
+    button { width: 100%; height: 56px; font-size: 20px; font-weight: 700; border-radius: 12px; border: none; cursor: pointer; }
+    #play { background: #ff3048; color: #fff; margin-top: 6px; }
+    #play:disabled { background: #4a2a33; color: #9a8f93; cursor: default; }
+    #desktop { background: transparent; color: #d4c9cc; border: 2px solid #4a2a33; height: 46px; font-size: 16px; margin-top: 10px; }
+    #info { margin-top: 14px; font-size: 14px; color: #9a8f93; min-height: 18px; }
+    small { color: #6f6468; display: block; margin-top: 14px; line-height: 1.5; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="menu">
+    <div class="card">
+      <h1>LASER MAZE</h1>
+      <p>Stick two sensors on opposite walls of your room. Scan your hand at A, cross the lasers to B, scan, and come back.<br>If any part of your body touches a laser, the run starts again.</p>
+      <label for="name">Player (pass the headset to friends: each name keeps its own levels and records)</label>
+      <input id="name" maxlength="16" autocomplete="off">
+      <label for="level">Level</label>
+      <select id="level"></select>
+      <button id="play">PLAY</button>
+      <button id="desktop">Test on desktop</button>
+      <div id="info"></div>
+      <small>Stick the sensors on two walls with free floor between them. Desktop test: W A S D move, drag to look, C crouch, hold E to scan.</small>
+    </div>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
