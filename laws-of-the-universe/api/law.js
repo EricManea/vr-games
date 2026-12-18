@@ -6,46 +6,67 @@ import {
 } from '../public/laws.js';
 
 const BASE_URL = process.env.LLM_BASE_URL || 'https://api.groq.com/openai/v1';
-const MODEL = process.env.LLM_MODEL || 'llama-3.3-70b-versatile';
-
+// Free models change over time: the first one that works is remembered.
+const MODELS = (process.env.LLM_MODEL ? [process.env.LLM_MODEL] : [])
+  .concat(['openai/gpt-oss-20b', 'llama-3.1-8b-instant', 'openai/gpt-oss-120b', 'qwen/qwen3-32b', 'meta-llama/llama-4-scout-17b-16e-instruct']);
+let workingModel = null;
 let lastAiError = '';
-async function askAI(text, laws) {
-  const key = (process.env.LLM_API_KEY || '').trim();
-  if (!key) { lastAiError = 'no LLM_API_KEY'; return null; }
+
+function extractJson(content) {
+  if (!content) return null;
+  try { return JSON.parse(content); } catch { /* try to find the JSON inside */ }
+  const m = String(content).match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch { return null; }
+}
+
+async function callModel(key, model, text, laws, jsonMode) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
+    const body = {
+      model,
+      temperature: 0.2,
+      max_tokens: 700,
+      messages: [
+        { role: 'system', content: judgePrompt(laws) },
+        { role: 'user', content: text },
+      ],
+    };
+    if (jsonMode) body.response_format = { type: 'json_object' };
+    if (model.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';
     const r = await fetch(`${BASE_URL}/chat/completions`, {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0.2,
-        max_tokens: 200,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: judgePrompt(laws) },
-          { role: 'user', content: text },
-        ],
-      }),
+      body: JSON.stringify(body),
     });
     if (!r.ok) {
-      // e.g. 401 = wrong key, 429 = free limit reached -> keyword backup
       const err = await r.json().catch(() => ({}));
-      lastAiError = `AI status ${r.status}: ${String(err?.error?.message || '').slice(0, 120)}`;
-      console.log(lastAiError);
-      return null;
+      return { status: r.status, error: String(err?.error?.message || '').slice(0, 120) };
     }
     const data = await r.json();
-    const content = data?.choices?.[0]?.message?.content;
-    return content ? JSON.parse(content) : null;
+    return { status: 200, json: extractJson(data?.choices?.[0]?.message?.content) };
   } catch (e) {
-    lastAiError = `AI request failed: ${String(e).slice(0, 80)}`;
-    return null;
+    return { status: 0, error: String(e).slice(0, 80) };
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function askAI(text, laws) {
+  const key = (process.env.LLM_API_KEY || '').trim();
+  if (!key) { lastAiError = 'no LLM_API_KEY'; return null; }
+  const list = workingModel ? [workingModel, ...MODELS.filter((m) => m !== workingModel)] : MODELS;
+  for (const model of list) {
+    let res = await callModel(key, model, text, laws, true);
+    if (res.status === 400) res = await callModel(key, model, text, laws, false); // no JSON mode
+    if (res.status === 200 && res.json) { workingModel = model; lastAiError = ''; return res.json; }
+    lastAiError = `${model}: AI status ${res.status} ${res.error || 'no JSON'}`;
+    console.log(lastAiError);
+    if (res.status === 401 || res.status === 429) return null; // wrong key or free limit: stop
+  }
+  return null;
 }
 
 export default async function handler(req, res) {
