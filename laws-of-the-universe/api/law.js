@@ -8,9 +8,10 @@ import {
 const BASE_URL = process.env.LLM_BASE_URL || 'https://api.groq.com/openai/v1';
 const MODEL = process.env.LLM_MODEL || 'llama-3.3-70b-versatile';
 
+let lastAiError = '';
 async function askAI(text, laws) {
-  const key = process.env.LLM_API_KEY;
-  if (!key) return null;
+  const key = (process.env.LLM_API_KEY || '').trim();
+  if (!key) { lastAiError = 'no LLM_API_KEY'; return null; }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
@@ -29,11 +30,18 @@ async function askAI(text, laws) {
         ],
       }),
     });
-    if (!r.ok) return null; // e.g. 429 = free limit reached -> keyword backup
+    if (!r.ok) {
+      // e.g. 401 = wrong key, 429 = free limit reached -> keyword backup
+      const err = await r.json().catch(() => ({}));
+      lastAiError = `AI status ${r.status}: ${String(err?.error?.message || '').slice(0, 120)}`;
+      console.log(lastAiError);
+      return null;
+    }
     const data = await r.json();
     const content = data?.choices?.[0]?.message?.content;
     return content ? JSON.parse(content) : null;
-  } catch {
+  } catch (e) {
+    lastAiError = `AI request failed: ${String(e).slice(0, 80)}`;
     return null;
   } finally {
     clearTimeout(timer);
@@ -61,11 +69,12 @@ export default async function handler(req, res) {
   }
   if (ai && ai.ok) law = sanitizeLaw(ai, text);
   if (!law) { law = keywordParse(text); source = 'keywords'; }
+  const note = source === 'keywords' ? lastAiError : undefined;
 
   const conflict = findConflict(law, laws);
   if (conflict) {
     const n = laws.indexOf(conflict) + 1;
     return res.status(200).json({ ok: false, reason: `The universe refuses: contradicts LAW #${n}.` });
   }
-  return res.status(200).json({ ok: true, law, source });
+  return res.status(200).json({ ok: true, law, source, note });
 }
